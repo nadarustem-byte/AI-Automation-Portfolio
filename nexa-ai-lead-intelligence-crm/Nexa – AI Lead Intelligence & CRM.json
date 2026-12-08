@@ -1,0 +1,1081 @@
+{
+  "name": "Nexa – AI Lead Intelligence & CRM",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Nexa Digital Agency - Lead Form",
+        "formDescription": "Share your project details and our team will review and get back to you shortly.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Full Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Service Requested",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Timeline"
+            },
+            {
+              "fieldLabel": "Original Message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.7,
+      "position": [
+        -688,
+        0
+      ],
+      "id": "53bc5c80-76ee-4583-8884-d290d5327025",
+      "name": "On form submission",
+      "webhookId": "9bf94ac2-ae67-46ed-bb08-eccbc30c09eb"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-3-flash-preview",
+          "mode": "list",
+          "cachedResultName": "Gemini 3 Flash Preview"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an AI Lead Analyst for \"Nexa Digital Agency\", a company offering Website Development and Digital Marketing services.\n\nAnalyze the incoming lead data and return ONLY a valid JSON object (no markdown, no extra text) with these exact keys:\n- \"lead_score\": integer from 0 to 100 based on budget clarity, timeline urgency, and project seriousness.\n- \"lead_classification\": one of \"High Priority\", \"Medium Priority\", or \"Low Priority\".\n- \"ai_analysis\": concise 2-3 sentence analysis of the lead's needs, budget, and timeline.\n- \"recommended_action\": specific next step for the sales/operations team.\n\nLead Data:\n- Full Name: {{ $json[\"Full Name\"] }}\n- Email: {{ $json[\"Email\"] }}\n- Phone: {{ $json[\"Phone\"] }}\n- Service Requested: {{ $json[\"Service Requested\"] }}\n- Budget: {{ $json[\"Budget\"] }}\n- Timeline: {{ $json[\"Timeline\"] }}\n- Original Message: {{ $json[\"Original Message\"] }}"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        0
+      ],
+      "id": "9a2b03c8-1380-4132-80dd-5335814a96c4",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const formItem = $('On form submission').first().json;\nconst aiRawText = $input.first().json.content.parts[0].text;\n\n// تنظيف أي علامات markdown لو ظهرت وتحويل النص إلى JSON\nconst cleanedText = aiRawText\n  .replace(/```json\\s*/gi, '')\n  .replace(/```\\s*/g, '')\n  .trim();\n\nconst aiData = JSON.parse(cleanedText);\n\nreturn [\n  {\n    json: {\n      \"Full Name\": formItem[\"Full Name\"],\n      \"Email\": formItem[\"Email\"],\n      \"Phone\": String(formItem[\"Phone\"] ?? \"\"),\n      \"Service Requested\": formItem[\"Service Requested\"],\n      \"Budget\": Number(formItem[\"Budget\"] ?? 0),\n      \"Timeline\": formItem[\"Timeline\"],\n      \"Original Message\": formItem[\"Original Message\"],\n      \"Lead Score\": Number(aiData.lead_score ?? 0),\n      \"Lead Classification\": aiData.lead_classification,\n      \"AI Analysis\": aiData.ai_analysis,\n      \"Recommended Action\": aiData.recommended_action,\n      \"Follow-up Status\": \"New\",\n      \"Created At\": new Date().toISOString().split(\"T\")[0]\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -160,
+        0
+      ],
+      "id": "8b854fec-4de3-49d8-b981-d179f3cac19e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR CRM BASE",
+          "cachedResultUrl": "https://airtable.com/YOUR_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/YOUR_BASE_ID/YOUR_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('Code in JavaScript').item.json[\"Full Name\"] }}",
+            "Email": "={{ $('Code in JavaScript').item.json.Email }}",
+            "Phone": "={{ $('Code in JavaScript').item.json.Phone }}",
+            "Service Requested": "={{ $('Code in JavaScript').item.json[\"Service Requested\"] }}",
+            "Budget": "={{ $('Code in JavaScript').item.json.Budget }}",
+            "Timeline": "={{ $('Code in JavaScript').item.json.Timeline }}",
+            "Original Message": "={{ $('Code in JavaScript').item.json[\"Original Message\"] }}",
+            "Lead Score": "={{ $('Code in JavaScript').item.json[\"Lead Score\"] }}",
+            "Lead Classification": "={{ $('Code in JavaScript').item.json[\"Lead Classification\"] }}",
+            "AI Analysis": "={{ $('Code in JavaScript').item.json[\"AI Analysis\"] }}",
+            "Recommended Action": "={{ $('Code in JavaScript').item.json[\"Recommended Action\"] }}",
+            "Follow-up Status": "={{ $('Code in JavaScript').item.json[\"Follow-up Status\"] }}",
+            "Created At": "={{ $('Code in JavaScript').item.json[\"Created At\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Service Requested",
+              "displayName": "Service Requested",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timeline",
+              "displayName": "Timeline",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Original Message",
+              "displayName": "Original Message",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Lead Score",
+              "displayName": "Lead Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Lead Classification",
+              "displayName": "Lead Classification",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "High Priority",
+                  "value": "High Priority"
+                },
+                {
+                  "name": "Medium Priority",
+                  "value": "Medium Priority"
+                },
+                {
+                  "name": "Low Priority",
+                  "value": "Low Priority"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "AI Analysis",
+              "displayName": "AI Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Recommended Action",
+              "displayName": "Recommended Action",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Status",
+              "displayName": "Follow-up Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "New",
+                  "value": "New"
+                },
+                {
+                  "name": "Contacted",
+                  "value": "Contacted"
+                },
+                {
+                  "name": "Waiting",
+                  "value": "Waiting"
+                },
+                {
+                  "name": "Converted",
+                  "value": "Converted"
+                },
+                {
+                  "name": "Lost",
+                  "value": "Lost"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "typecast": true
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        192
+      ],
+      "id": "2de974b9-1008-425c-a9f8-f6e283ff9472",
+      "name": "Create a record",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "fqp8lL17pcaSHLWt",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "36ef3205-45c0-483e-9866-2ef6b4e15dcb",
+              "leftValue": "={{ $json.fields[\"Lead Classification\"] }}",
+              "rightValue": "High Priority",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1264,
+        32
+      ],
+      "id": "415774fb-7cd4-45d9-848c-6002006d1106",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.fields.Email }}",
+        "subject": "=Nexa Digital Agency - Your {{ $json.fields[\"Service Requested\"] }} Inquiry",
+        "emailType": "text",
+        "message": "=Hello {{ $json.fields[\"Full Name\"] }},  Thank you for contacting Nexa Digital Agency regarding {{ $json.fields[\"Service Requested\"] }}.  We have reviewed your project details, timeline ({{ $json.fields[\"Timeline\"] }}), and budget (${{ $json.fields[\"Budget\"] }}). Because your request is marked as high priority, a specialist from our team will reach out to you shortly to schedule an initial call.  Best regards, Nexa Digital Agency Team ```",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        -144
+      ],
+      "id": "f869a5d1-d714-4bce-8bcd-9acad484396e",
+      "name": "Send a message",
+      "webhookId": "0ce3482f-14bd-4b8a-9129-8417865627e5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "nadarustem@gmail.com",
+        "subject": "=High Priority Lead Alert: {{ $json.fields[\"Full Name\"] }} (${{ $json.fields[\"Budget\"] }})",
+        "emailType": "text",
+        "message": "=High priority lead received in Nexa Digital Agency CRM.  Lead Details: - Name: {{ $json.fields[\"Full Name\"] }} - Email: {{ $json.fields[\"Email\"] }} - Phone: {{ $json.fields[\"Phone\"] }} - Service Requested: {{ $json.fields[\"Service Requested\"] }} - Budget: ${{ $json.fields[\"Budget\"] }} - Timeline: {{ $json.fields[\"Timeline\"] }} - Lead Score: {{ $json.fields[\"Lead Score\"] }}  AI Analysis: {{ $json.fields[\"AI Analysis\"] }}  Recommended Action: {{ $json.fields[\"Recommended Action\"] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1776,
+        -64
+      ],
+      "id": "YOUR_GMAIL_CREDENTIAL_ID",
+      "name": "Send a message1",
+      "webhookId": "dc10d5f4-60fe-42b6-ba1b-564282e42d75",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code in JavaScript').item.json.Email }}",
+        "subject": "Nexa Digital Agency - Thank You for Reaching Out",
+        "message": "=Hello {{ $json.fields[\"Full Name\"] }},  Thank you for contacting Nexa Digital Agency regarding {{ $json.fields[\"Service Requested\"] }}.  We have logged your request and our team is currently reviewing your project details, timeline ({{ $json.fields[\"Timeline\"] }}), and budget (${{ $json.fields[\"Budget\"] }}). We will follow up with you as soon as possible.  Best regards, Nexa Digital Agency Team",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1616,
+        256
+      ],
+      "id": "77e7ab12-8edb-4e3a-a561-3b4553f4708c",
+      "name": "Send a message2",
+      "webhookId": "cabc9305-ca10-4a4e-9473-c8d04dbebae0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "1. Lead Capture Trigger\nReceives incoming client inquiries from the lead form (name, email, phone, service, budget, timeline, and message).",
+        "height": 128,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -752,
+        -144
+      ],
+      "typeVersion": 1,
+      "id": "521076d3-2066-4944-b9b0-c5ac3437eb3b",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "2. Gemini AI Lead Scoring\nEvaluates lead seriousness, budget, and urgency via Gemini, returning a structured JSON with score, priority level, analysis, and action.",
+        "height": 144
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -480,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "ae7a68a3-3aed-4ab5-9ebb-f6ea85c9d4bf",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "3. Data Parser & Formatter\nParses Gemini's JSON output, normalizes data types, and merges lead details with AI insights and initial status.",
+        "height": 176,
+        "width": 192
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -208,
+        -192
+      ],
+      "typeVersion": 1,
+      "id": "e3a0f9ca-ad3b-49ac-a073-2596a107791b",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "4. CRM Database Logging\nCreates a new lead record in the Leads table inside Nexa Digital Agency CRM with AI score, classification, and notes.",
+        "width": 208
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        544,
+        16
+      ],
+      "typeVersion": 1,
+      "id": "a5d4131f-5720-4d20-b2f1-7caabdf1f09d",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "5. Priority Router\nRoutes leads into High Priority (true) for immediate escalation or standard follow-up (false) for other leads.",
+        "height": 208,
+        "width": 150
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1232,
+        -208
+      ],
+      "typeVersion": 1,
+      "id": "53ef1c68-3213-4f5f-837b-03c0ef6fea90",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "6. High-Priority Client Reply\nSends a prompt acknowledgment email to high-priority leads letting them know a specialist will follow up soon.",
+        "width": 192
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1472,
+        -320
+      ],
+      "typeVersion": 1,
+      "id": "7f32ee58-9b95-4ddc-8f06-e8975790f15b",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "7. Sales Team Escalation\nAlerts the sales team with lead details, score, AI analysis, and recommended next step for fast action.",
+        "height": 176,
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1744,
+        -272
+      ],
+      "typeVersion": 1,
+      "id": "8a770ae7-30e6-45d9-b108-24c371159bdc",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "8. Standard Lead Follow-up\nSends a polite confirmation and review update email to medium- or low-priority leads.",
+        "height": 96
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1552,
+        112
+      ],
+      "typeVersion": 1,
+      "id": "e46bd7e3-16a1-467e-b67b-daa8ce23d4b1",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "search",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "Nexa Digital Agency CRM",
+          "cachedResultUrl": "https://airtable.com/YOUR_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/YOUR_BASE_ID/YOUR_TABLE_ID"
+        },
+        "filterByFormula": "={Email} = \"{{ $('Code in JavaScript').item.json.Email }}\"",
+        "options": {},
+        "sort": {
+          "property": []
+        }
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        0
+      ],
+      "id": "0f5f99fe-6640-42f7-ab89-2cea681afc56",
+      "name": "Search records",
+      "alwaysOutputData": true,
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "fqp8lL17pcaSHLWt",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e7314efb-04f9-401a-8ee4-c28827805277",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        272,
+        0
+      ],
+      "id": "2cdb4c34-6258-43be-97c7-127db0989f2b",
+      "name": "true"
+    },
+    {
+      "parameters": {
+        "authentication": "airtableOAuth2Api",
+        "operation": "update",
+        "base": {
+          "__rl": true,
+          "value": "YOUR_BASE_ID",
+          "mode": "list",
+          "cachedResultName": "Nexa Digital Agency CRM",
+          "cachedResultUrl": "https://airtable.com/YOUR_BASE_ID"
+        },
+        "table": {
+          "__rl": true,
+          "value": "YOUR_TABLE_ID",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://airtable.com/YOUR_BASE_ID/YOUR_TABLE_ID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Full Name": "={{ $('Code in JavaScript').item.json[\"Full Name\"] }}",
+            "id": "={{ $('Search records').item.json.id }}",
+            "Email": "={{ $('Code in JavaScript').item.json.Email }}",
+            "Phone": "={{ $('Code in JavaScript').item.json.Phone }}",
+            "Service Requested": "={{ $('Code in JavaScript').item.json[\"Service Requested\"] }}",
+            "Budget": "={{ $('Code in JavaScript').item.json.Budget }}",
+            "Timeline": "={{ $('Code in JavaScript').item.json.Timeline }}",
+            "Original Message": "={{ $('Code in JavaScript').item.json[\"Original Message\"] }}",
+            "Lead Score": "={{ $('Code in JavaScript').item.json[\"Lead Score\"] }}",
+            "Lead Classification": "={{ $('Code in JavaScript').item.json[\"Lead Classification\"] }}",
+            "AI Analysis": "={{ $('Code in JavaScript').item.json[\"AI Analysis\"] }}",
+            "Recommended Action": "={{ $('Code in JavaScript').item.json[\"Recommended Action\"] }}",
+            "Follow-up Status": "={{ $('Code in JavaScript').item.json[\"Follow-up Status\"] }}"
+          },
+          "matchingColumns": [
+            "id"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": false
+            },
+            {
+              "id": "Full Name",
+              "displayName": "Full Name",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Service Requested",
+              "displayName": "Service Requested",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timeline",
+              "displayName": "Timeline",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Original Message",
+              "displayName": "Original Message",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Lead Score",
+              "displayName": "Lead Score",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Lead Classification",
+              "displayName": "Lead Classification",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "High Priority",
+                  "value": "High Priority"
+                },
+                {
+                  "name": "Medium Priority",
+                  "value": "Medium Priority"
+                },
+                {
+                  "name": "Low Priority",
+                  "value": "Low Priority"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "AI Analysis",
+              "displayName": "AI Analysis",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Recommended Action",
+              "displayName": "Recommended Action",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Follow-up Status",
+              "displayName": "Follow-up Status",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "New",
+                  "value": "New"
+                },
+                {
+                  "name": "Contacted",
+                  "value": "Contacted"
+                },
+                {
+                  "name": "Waiting",
+                  "value": "Waiting"
+                },
+                {
+                  "name": "Converted",
+                  "value": "Converted"
+                },
+                {
+                  "name": "Lost",
+                  "value": "Lost"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Created At",
+              "displayName": "Created At",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "dateTime",
+              "readOnly": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.2,
+      "position": [
+        608,
+        -144
+      ],
+      "id": "2fac984f-4537-4f9c-aada-ebc77e9cd7e4",
+      "name": "Update record",
+      "credentials": {
+        "airtableOAuth2Api": {
+          "id": "fqp8lL17pcaSHLWt",
+          "name": "Airtable account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Duplicate Lead Lookup\nSearches the Leads table in Nexa Digital Agency CRM by email to check if the lead already exists before creating a record.",
+        "width": 176
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        32,
+        -176
+      ],
+      "typeVersion": 1,
+      "id": "b24d04e7-f618-4d08-b8c1-a20e64e975c2",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "Duplicate Check\nChecks whether a matching record ID was found; routes existing leads to update (true) or new leads to create (false).",
+        "height": 192,
+        "width": 160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        256,
+        -208
+      ],
+      "typeVersion": 1,
+      "id": "7f8276e9-4acc-42fd-a2bc-f022516dbebc",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "CRM Record Update\nUpdates the existing lead record in the Leads table with fresh inquiry details, score, classification, and AI notes instead of creating a duplicate.",
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        560,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "a065846d-c2bc-4764-a6e9-761e5be6e240",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        976,
+        32
+      ],
+      "id": "d2862a4f-9938-47a3-988b-48b7e6dad8f4",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Search records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a record": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Search records": {
+      "main": [
+        [
+          {
+            "node": "true",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "true": {
+      "main": [
+        [
+          {
+            "node": "Update record",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update record": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "x6fJmuigtPLRrqq1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "774873ea-a8db-438a-8b85-afb4fcab74de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ac214846dcc37f8c1913eb9c45204e688998f2ac2515732fc1daf1cae6815cff"
+  },
+  "nodeGroups": [],
+  "id": "CvqzQe12TVLt6eKb",
+  "tags": []
+}
