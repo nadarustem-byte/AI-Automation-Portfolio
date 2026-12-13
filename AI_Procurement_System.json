@@ -1,0 +1,734 @@
+{
+  "name": "AI_Procurement_System",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "YOUR_FOLDER_ID",
+          "mode": "list",
+          "cachedResultName": "01_Quotation_Inbox",
+          "cachedResultUrl": ""
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ac9f3578-20d5-4ea9-9d6d-a471144049d0",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_DRIVE_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "d9441abf-93f7-43a2-8cb1-07c5073534a0",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_DRIVE_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $binary.data.mimeType }}",
+                    "rightValue": "pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "c31315d7-28fb-453e-8652-905c1b874ea2"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PDF"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "5404c130-9719-4d40-af8d-7b3b0740247e",
+                    "leftValue": "={{ $binary.data.mimeType }}",
+                    "rightValue": "spreadsheet",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Excel"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        0
+      ],
+      "id": "cf6559a4-0b7a-4649-afaf-cbdd3fd81eef",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "50949a20-2f80-4618-968e-c7616121b777",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        96
+      ],
+      "id": "335ded95-fa5b-4498-9509-2e3606418cb3",
+      "name": "Extract from File1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dd2aad4b-8836-4371-ab1b-48b08a5faa66",
+              "name": "=source_file",
+              "value": "={{ $('Google Drive Trigger').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "d5cb4547-abb6-488d-b37e-2bfcbd657952",
+              "name": "file_type",
+              "value": "pdf",
+              "type": "string"
+            },
+            {
+              "id": "f58212d1-c7b3-4409-ae3b-60f110ac0feb",
+              "name": "=raw_content",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "feb365e5-3d94-40b4-a27d-203bc04c0094",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1a6dae42-f9fc-4cce-94ce-396d6e9de940",
+              "name": "=source_file",
+              "value": "={{ $('Google Drive Trigger').item.json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b054b79d-6802-4686-9958-332cce52c815",
+              "name": "file_type",
+              "value": "xlsx",
+              "type": "string"
+            },
+            {
+              "id": "092ca3b9-0f59-40a6-ad26-8768dbdbcb4a",
+              "name": "=raw_content",
+              "value": "={{ $json }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        896,
+        96
+      ],
+      "id": "bd7a1e9d-6d8c-4c37-81d7-fa88b10c24a0",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        1136,
+        0
+      ],
+      "id": "600c36d0-3eda-4d52-85e4-094c931cdc69",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Extract structured quotation data from this input and return valid JSON only.\nSource File: {{ $json.source_file }}\nFile Type: {{ $json.file_type }}\nRaw Content: {{ $json.raw_content }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a precise procurement data extraction assistant.\nExtract structured supplier quotation data strictly from the provided input without inventing, assuming, or fabricating any values, numbers, or facts (no hallucination). If a field is not explicitly present in the input, set its value to null.\n\nRules:\n1. Ignore empty rows, blank values, decorative dividers, or descriptive/training headers (such as \"SUPPLIER QUOTATION\", \"TRAINING SAMPLE — FICTIONAL DATA\", or \"__EMPTY\" columns with no real value).\n2. Return raw, valid JSON only — no Markdown code fences (never use ```json or ```), no introductory text, and no explanations before or after the JSON.\n3. Preserve exact numbers, units, currencies, dates, and strings as given in the input.\nNo hallucination"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1360,
+        0
+      ],
+      "id": "a228b13f-9945-4610-a8fc-9001c5ade5dc",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        160
+      ],
+      "id": "75c80c8e-11b4-4fba-b9f6-bfd714504148",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawItems = $input.all();\nconst parsedOutputs = [];\n\nfor (const item of rawItems) {\n  const out = item.json.output ?? item.json;\n  if (typeof out === 'string') {\n    const cleaned = out.replace(/^```json\\s*/i, '').replace(/\\s*```$/i, '').trim();\n    try {\n      parsedOutputs.push(JSON.parse(cleaned));\n    } catch {\n      // تجاهل النصوص غير الصالحة كـ JSON\n    }\n  } else if (out && typeof out === 'object') {\n    parsedOutputs.push(out);\n  }\n}\n\nconst nonEmpty = parsedOutputs.filter((obj) =>\n  Object.values(obj).some((val) => {\n    if (val === null || val === undefined) return false;\n    if (Array.isArray(val)) return val.length > 0;\n    return String(val).trim() !== '';\n  })\n);\n\nconst first = nonEmpty[0] || {};\nconst mergedItems = nonEmpty.flatMap((obj) => (Array.isArray(obj.items) ? obj.items : []));\n\nconst pickField = (key) => {\n  for (const obj of nonEmpty) {\n    if (obj[key] !== null && obj[key] !== undefined && String(obj[key]).trim() !== '') {\n      return obj[key];\n    }\n  }\n  return null;\n};\n\nreturn [\n  {\n    json: {\n      source_file: pickField('source_file') || first.source_file || null,\n      file_type: pickField('file_type') || first.file_type || null,\n      supplier_name: pickField('supplier_name'),\n      supplier_id: pickField('supplier_id'),\n      quotation_number: pickField('quotation_number'),\n      quotation_date: pickField('quotation_date'),\n      valid_until: pickField('valid_until'),\n      currency: pickField('currency'),\n      payment_terms: pickField('payment_terms'),\n      delivery_terms: pickField('delivery_terms'),\n      total_amount: pickField('total_amount'),\n      items: mergedItems,\n      source_items_count: rawItems.length,\n      valid_records_count: nonEmpty.length,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1712,
+        0
+      ],
+      "id": "c7640520-6157-4566-98a6-b77783f5a3ea",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Evaluate the following quotation data based on total price, payment terms, and delivery speed.\nRecommend the most suitable option or clearly note missing fields if only one quotation is currently present.\n\nQuotation JSON:\n{{ JSON.stringify($json) }}",
+        "options": {
+          "systemMessage": "You are a senior procurement evaluation analyst.\nEvaluate supplier quotations strictly using the provided JSON data across three criteria:\n1. Total price (and currency / item pricing consistency).\n2. Payment terms (favorable credit terms vs upfront/strict terms).\n3. Delivery speed (shorter delivery lead time is more favorable).\n\nRules:\n- Never invent or assume missing prices, dates, terms, or competing supplier quotes.\n- If a criterion is missing or null in the input, explicitly state \"Not provided in input\" for that criterion.\n- Provide a clear comparison breakdown, a concise recommendation, and key risks/notes in clean, structured text or JSON without markdown code fences."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1936,
+        0
+      ],
+      "id": "8a0bcb81-6492-4eec-83ea-72ba306bb593",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        192
+      ],
+      "id": "f3559228-1f9d-4d8f-ad0f-d6a779eae062",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": null,
+          "name": "",
+          "__aiGatewayManaged": true
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "list",
+          "cachedResultName": "AI_Procurement_Quotations_Log",
+          "cachedResultUrl": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "AI_Procurement_Quotations_Log",
+          "cachedResultUrl": ""
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source_file": "={{ $('Code in JavaScript').item.json.source_file }}",
+            "file_type": "={{ $('Code in JavaScript').item.json.file_type }}",
+            "supplier_name": "={{ $('Code in JavaScript').item.json.supplier_name }}",
+            "supplier_id": "={{ $('Code in JavaScript').item.json.supplier_id }}",
+            "quotation_number": "={{ $('Code in JavaScript').item.json.quotation_number }}",
+            "quotation_date": "={{ $('Code in JavaScript').item.json.quotation_date }}",
+            "valid_until": "={{ $('Code in JavaScript').item.json.valid_until }}",
+            "currency": "={{ $('Code in JavaScript').item.json.currency }}",
+            "payment_terms": "={{ $('Code in JavaScript').item.json.payment_terms }}",
+            "delivery_terms": "={{ $('Code in JavaScript').item.json.delivery_terms }}",
+            "total_amount": "={{ $('Code in JavaScript').item.json.total_amount }}",
+            "source_items_count": "={{ $('Code in JavaScript').item.json.source_items_count }}",
+            "valid_records_count": "={{ $('Code in JavaScript').item.json.valid_records_count }}",
+            "evaluation_summary": "={{ $json.output }}",
+            "evaluation_status": "={{ $json.output.includes('Pending') ? 'Pending - Further Information Required' : 'Evaluated' }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "source_file",
+              "displayName": "source_file",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "file_type",
+              "displayName": "file_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_name",
+              "displayName": "supplier_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "supplier_id",
+              "displayName": "supplier_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quotation_number",
+              "displayName": "quotation_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "quotation_date",
+              "displayName": "quotation_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valid_until",
+              "displayName": "valid_until",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "payment_terms",
+              "displayName": "payment_terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "delivery_terms",
+              "displayName": "delivery_terms",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_items_count",
+              "displayName": "source_items_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "valid_records_count",
+              "displayName": "valid_records_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluation_status",
+              "displayName": "evaluation_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "evaluation_summary",
+              "displayName": "evaluation_summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2288,
+        0
+      ],
+      "id": "75d49a7b-f17f-41bd-9051-83f0756654f6",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_DRIVE_CREDENTIAL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "move",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $('Google Drive Trigger').item.json.id }}",
+          "mode": "id"
+        },
+        "driveId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "My Drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "YOUR_FOLDER_ID",
+          "mode": "list",
+          "cachedResultName": "YOUR_FOLDER_NAME",
+          "cachedResultUrl": ""
+        }
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        2512,
+        0
+      ],
+      "id": "fdaa0393-02b7-49ab-87f3-a0671c15d99f",
+      "name": "Move file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "",
+          "name": "YOUR_GOOGLE_DRIVE_CREDENTIAL"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extract from File1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Move file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "502bca8a-59c2-4937-a93a-22514f4e09e8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ac214846dcc37f8c1913eb9c45204e688998f2ac2515732fc1daf1cae6815cff"
+  },
+  "nodeGroups": [],
+  "id": "oz8XhKYP3r2h2rGi",
+  "tags": []
+}
